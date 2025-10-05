@@ -1,0 +1,2282 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Quantum Amplifier Financial Model - Multi-Tab Excel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Calibri, Arial, sans-serif; background: #f0f0f0; padding: 10px; }
+        .excel-container { background: white; border: 1px solid #d0d0d0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin: 0 auto; max-width: 1400px; }
+        .excel-header { background: #217346; color: white; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; }
+        .excel-title { font-size: 16px; font-weight: 600; }
+        .excel-ribbon { background: #f1f1f1; padding: 5px 10px; border-bottom: 1px solid #d0d0d0; display: flex; gap: 10px; }
+        .ribbon-button { padding: 5px 12px; background: white; border: 1px solid #d0d0d0; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .ribbon-button:hover { background: #e8e8e8; }
+        .tabs-container { display: flex; background: #fff; border-bottom: 2px solid #217346; overflow-x: auto; }
+        .tab { padding: 8px 20px; background: #f9f9f9; border: 1px solid #d0d0d0; border-bottom: none; cursor: pointer; font-size: 13px; white-space: nowrap; position: relative; margin-right: 2px; transition: all 0.2s; }
+        .tab:hover { background: #e8f4ea; }
+        .tab.active { background: white; border-top: 2px solid #217346; font-weight: 600; z-index: 10; }
+        .tab-content { display: none; padding: 20px; background: white; min-height: 600px; overflow-x: auto; }
+        .tab-content.active { display: block; }
+        .sheet-title { font-size: 18px; font-weight: 600; color: #217346; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #217346; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; font-size: 13px; }
+        th { background: #217346; color: white; padding: 8px; text-align: left; font-weight: 600; border: 1px solid #1a5c37; }
+        td { padding: 6px 8px; border: 1px solid #d0d0d0; background: white; }
+        tr:nth-child(even) td { background: #f9f9f9; }
+        tr:hover td { background: #e8f4ea; }
+        .number { text-align: right; font-family: 'Consolas', 'Courier New', monospace; }
+        .formula { background: #fff3cd; color: #856404; font-family: 'Consolas', monospace; font-size: 11px; font-style: italic; }
+        .negative { color: #c00; }
+        .positive { color: #007b00; }
+        .total-row { background: #e7f3e7 !important; font-weight: bold; }
+        .total-row td { background: #e7f3e7 !important; border-top: 2px solid #217346; }
+        .subtotal-row { background: #f0f8f0 !important; font-weight: 600; }
+        .input-cell { background: #fffacd !important; font-weight: 600; }
+        .calculated-cell { background: #f0f8ff !important; }
+        .section-header { background: #f5f5f5; font-weight: bold; padding: 10px 8px; border: 1px solid #d0d0d0; }
+        .excel-formula-bar { background: white; border: 1px solid #d0d0d0; padding: 8px; margin-bottom: 10px; font-family: 'Consolas', monospace; font-size: 12px; min-height: 30px; }
+        .cell-reference { font-weight: bold; color: #217346; }
+        .export-section { position: fixed; bottom: 20px; right: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; }
+        .export-button { background: #217346; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .export-button:hover { background: #1a5c37; }
+        .note-box { background: #f0f8ff; border-left: 4px solid #217346; padding: 10px; margin: 10px 0; font-size: 12px; color: #333; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+        .summary-card { background: white; border: 1px solid #d0d0d0; padding: 12px; border-radius: 4px; }
+        .summary-label { font-size: 11px; color: #666; margin-bottom: 4px; }
+        .summary-value { font-size: 20px; font-weight: bold; color: #217346; }
+    </style>
+    <!-- SheetJS (XLSX) for real multi-sheet Excel export -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.19.3/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="excel-container">
+        <div class="excel-header">
+            <div class="excel-title">📊 Quantum_Amplifier_Financial_Model_v3.xlsx</div>
+            <div><span style="font-size: 12px;">Exchange Rate: 1 USD = 83 INR | All amounts in ₹ Lakhs unless specified</span></div>
+        </div>
+        
+        <div class="excel-ribbon">
+            <button class="ribbon-button" onclick="exportToExcelXLSX()">💾 Save</button>
+            <button class="ribbon-button" onclick="printSheet()">🖨️ Print</button>
+            <button class="ribbon-button" onclick="refreshCalculations()">🔄 Refresh</button>
+            <button class="ribbon-button" onclick="showFormulas()">fx Formulas</button>
+        </div>
+
+        <div class="tabs-container">
+            <div class="tab active" onclick="showTab(event,'summary')">📋 Executive Summary</div>
+            <div class="tab" onclick="showTab(event,'assumptions')">⚙️ Assumptions</div>
+            <div class="tab" onclick="showTab(event,'unit-economics')">💰 Unit Economics</div>
+            <div class="tab" onclick="showTab(event,'sales-forecast')">📈 Sales Forecast</div>
+            <div class="tab" onclick="showTab(event,'revenue')">💵 Revenue Model</div>
+            <div class="tab" onclick="showTab(event,'cogs')">🏭 COGS Analysis</div>
+            <div class="tab" onclick="showTab(event,'opex')">💼 OpEx Model</div>
+            <div class="tab" onclick="showTab(event,'pl')">📊 P&L Statement</div>
+            <div class="tab" onclick="showTab(event,'working-capital')">💳 Working Capital</div>
+            <div class="tab" onclick="showTab(event,'cashflow')">💸 Cash Flow</div>
+            <div class="tab" onclick="showTab(event,'funding')">🚀 Funding Plan</div>
+            <div class="tab" onclick="showTab(event,'metrics')">📉 Key Metrics</div>
+            <div class="tab" onclick="showTab(event,'sensitivity')">🎯 Sensitivity</div>
+            <div class="tab" onclick="showTab(event,'valuation')">💎 Valuation</div>
+        </div>
+
+        <!-- Tab 1: Executive Summary -->
+        <div id="summary" class="tab-content active">
+            <div class="sheet-title">Executive Summary Dashboard</div>
+            
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-label">5-Year Revenue (₹ Cr)</div>
+                    <div class="summary-value">54.06</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Total Units Sold</div>
+                    <div class="summary-value">467</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Break-even Month</div>
+                    <div class="summary-value">42</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Total Funding Need (₹ Cr)</div>
+                    <div class="summary-value">87.5</div>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Key Metrics</th>
+                        <th>Year 1 (2025)</th>
+                        <th>Year 2 (2026)</th>
+                        <th>Year 3 (2027)</th>
+                        <th>Year 4 (2028)</th>
+                        <th>Year 5 (2029)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Revenue (₹ Cr)</strong></td>
+                        <td class="number">0.65</td>
+                        <td class="number">3.24</td>
+                        <td class="number">7.93</td>
+                        <td class="number">15.40</td>
+                        <td class="number">25.10</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Revenue ($M)</strong></td>
+                        <td class="number">0.08</td>
+                        <td class="number">0.39</td>
+                        <td class="number">0.96</td>
+                        <td class="number">1.86</td>
+                        <td class="number">3.02</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Units Sold</strong></td>
+                        <td class="number">12</td>
+                        <td class="number">37</td>
+                        <td class="number">68</td>
+                        <td class="number">115</td>
+                        <td class="number">175</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Gross Margin %</strong></td>
+                        <td class="number">74%</td>
+                        <td class="number">80%</td>
+                        <td class="number">82%</td>
+                        <td class="number">84%</td>
+                        <td class="number">85%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>EBITDA (₹ Cr)</strong></td>
+                        <td class="number negative">(2.86)</td>
+                        <td class="number negative">(0.87)</td>
+                        <td class="number positive">1.19</td>
+                        <td class="number positive">4.62</td>
+                        <td class="number positive">10.04</td>
+                    </tr>
+                    <tr>
+                        <td><strong>EBITDA Margin %</strong></td>
+                        <td class="number negative">-440%</td>
+                        <td class="number negative">-27%</td>
+                        <td class="number positive">15%</td>
+                        <td class="number positive">30%</td>
+                        <td class="number positive">40%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cash Balance (₹ Cr)</strong></td>
+                        <td class="number">8.95</td>
+                        <td class="number">7.31</td>
+                        <td class="number">28.47</td>
+                        <td class="number">23.74</td>
+                        <td class="number">67.15</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Headcount</strong></td>
+                        <td class="number">5</td>
+                        <td class="number">12</td>
+                        <td class="number">20</td>
+                        <td class="number">30</td>
+                        <td class="number">45</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 2: Assumptions -->
+        <div id="assumptions" class="tab-content">
+            <div class="sheet-title">Key Assumptions & Inputs</div>
+            
+            <div class="note-box">
+                💡 Yellow cells are inputs that can be modified. Blue cells are calculated automatically.
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th colspan="2">General Assumptions</th>
+                        <th>Value</th>
+                        <th>Unit</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="2">USD to INR Exchange Rate</td>
+                        <td class="number input-cell">83</td>
+                        <td>INR/USD</td>
+                        <td class="formula">Used for all conversions</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Annual Price Increase</td>
+                        <td class="number input-cell">5%</td>
+                        <td>% per year</td>
+                        <td class="formula">Applied from Year 2</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Corporate Tax Rate</td>
+                        <td class="number input-cell">0%</td>
+                        <td>%</td>
+                        <td class="formula">Startup exemption for 3 years</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Working Days per Year</td>
+                        <td class="number input-cell">250</td>
+                        <td>days</td>
+                        <td class="formula">Excluding holidays</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th colspan="2">Working Capital Assumptions</th>
+                        <th>Days</th>
+                        <th>Formula</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="2">Receivables Period</td>
+                        <td class="number input-cell">60</td>
+                        <td class="formula">=Revenue × (Days/365)</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Inventory Period</td>
+                        <td class="number input-cell">90</td>
+                        <td class="formula">=COGS × (Days/365)</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Payables Period</td>
+                        <td class="number input-cell">30</td>
+                        <td class="formula">=COGS × (Days/365)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th colspan="2">Cost Escalation Factors</th>
+                        <th>Annual %</th>
+                        <th>Applied To</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="2">Material Cost Inflation</td>
+                        <td class="number input-cell">3%</td>
+                        <td>Raw materials, components</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Salary Increment</td>
+                        <td class="number input-cell">10%</td>
+                        <td>All employee costs</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Rent Escalation</td>
+                        <td class="number input-cell">5%</td>
+                        <td>Facility costs</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Utilities Inflation</td>
+                        <td class="number input-cell">8%</td>
+                        <td>Power, water, internet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 3: Unit Economics -->
+        <div id="unit-economics" class="tab-content">
+            <div class="sheet-title">Product Unit Economics</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product Type</th>
+                        <th>Material Cost</th>
+                        <th>PCB & Parts</th>
+                        <th>Fabrication</th>
+                        <th>Testing</th>
+                        <th>Assembly</th>
+                        <th>Total COGS</th>
+                        <th>Selling Price</th>
+                        <th>Gross Margin</th>
+                        <th>Contribution</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>NB-JPA (₹ Lakhs)</strong></td>
+                        <td class="number">0.17</td>
+                        <td class="number">0.15</td>
+                        <td class="number">0.66</td>
+                        <td class="number">0.25</td>
+                        <td class="number">0.17</td>
+                        <td class="number calculated-cell">1.39</td>
+                        <td class="number input-cell">5.40</td>
+                        <td class="number calculated-cell">74.3%</td>
+                        <td class="number calculated-cell positive">4.01</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MB-JPA (₹ Lakhs)</strong></td>
+                        <td class="number">0.29</td>
+                        <td class="number">0.21</td>
+                        <td class="number">1.00</td>
+                        <td class="number">0.33</td>
+                        <td class="number">0.25</td>
+                        <td class="number calculated-cell">2.08</td>
+                        <td class="number input-cell">12.45</td>
+                        <td class="number calculated-cell">83.3%</td>
+                        <td class="number calculated-cell positive">10.37</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TWPA (₹ Lakhs)</strong></td>
+                        <td class="number">0.42</td>
+                        <td class="number">0.33</td>
+                        <td class="number">1.49</td>
+                        <td class="number">0.42</td>
+                        <td class="number">0.33</td>
+                        <td class="number calculated-cell">2.99</td>
+                        <td class="number input-cell">20.75</td>
+                        <td class="number calculated-cell">85.6%</td>
+                        <td class="number calculated-cell positive">17.76</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Custom/Services (₹ Lakhs)</strong></td>
+                        <td class="number">0.30</td>
+                        <td class="number">0.25</td>
+                        <td class="number">1.20</td>
+                        <td class="number">0.35</td>
+                        <td class="number">0.40</td>
+                        <td class="number calculated-cell">2.50</td>
+                        <td class="number input-cell">14.50</td>
+                        <td class="number calculated-cell">82.8%</td>
+                        <td class="number calculated-cell positive">12.00</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="excel-formula-bar">
+                <span class="cell-reference">Formula for Gross Margin:</span> =(Selling_Price - Total_COGS) / Selling_Price × 100
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product Type</th>
+                        <th>USD COGS</th>
+                        <th>USD Price</th>
+                        <th>$ Margin</th>
+                        <th>Competitor Price</th>
+                        <th>Our Discount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>NB-JPA</strong></td>
+                        <td class="number">$1,675</td>
+                        <td class="number">$6,506</td>
+                        <td class="number">$4,831</td>
+                        <td class="number">$13,500</td>
+                        <td class="number positive">-52%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MB-JPA</strong></td>
+                        <td class="number">$2,506</td>
+                        <td class="number">$15,000</td>
+                        <td class="number">$12,494</td>
+                        <td class="number">$27,500</td>
+                        <td class="number positive">-45%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TWPA</strong></td>
+                        <td class="number">$3,602</td>
+                        <td class="number">$25,000</td>
+                        <td class="number">$21,398</td>
+                        <td class="number">$45,000</td>
+                        <td class="number positive">-44%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 4: Sales Forecast -->
+        <div id="sales-forecast" class="tab-content">
+            <div class="sheet-title">Sales Volume Forecast</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product Units</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                        <th>Total</th>
+                        <th>CAGR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>NB-JPA</strong></td>
+                        <td class="number input-cell">12</td>
+                        <td class="number input-cell">25</td>
+                        <td class="number input-cell">35</td>
+                        <td class="number input-cell">50</td>
+                        <td class="number input-cell">70</td>
+                        <td class="number calculated-cell">192</td>
+                        <td class="number">55%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MB-JPA</strong></td>
+                        <td class="number input-cell">0</td>
+                        <td class="number input-cell">10</td>
+                        <td class="number input-cell">25</td>
+                        <td class="number input-cell">45</td>
+                        <td class="number input-cell">70</td>
+                        <td class="number calculated-cell">150</td>
+                        <td class="number">N/A</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TWPA</strong></td>
+                        <td class="number input-cell">0</td>
+                        <td class="number input-cell">2</td>
+                        <td class="number input-cell">8</td>
+                        <td class="number input-cell">20</td>
+                        <td class="number input-cell">35</td>
+                        <td class="number calculated-cell">65</td>
+                        <td class="number">N/A</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Custom Projects</strong></td>
+                        <td class="number input-cell">0</td>
+                        <td class="number input-cell">0</td>
+                        <td class="number input-cell">10</td>
+                        <td class="number input-cell">20</td>
+                        <td class="number input-cell">30</td>
+                        <td class="number calculated-cell">60</td>
+                        <td class="number">N/A</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total Units</strong></td>
+                        <td class="number">12</td>
+                        <td class="number">37</td>
+                        <td class="number">78</td>
+                        <td class="number">135</td>
+                        <td class="number">205</td>
+                        <td class="number"><strong>467</strong></td>
+                        <td class="number">75%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Growth Rate</strong></td>
+                        <td class="number">-</td>
+                        <td class="number positive">208%</td>
+                        <td class="number positive">111%</td>
+                        <td class="number positive">73%</td>
+                        <td class="number positive">52%</td>
+                        <td class="number">-</td>
+                        <td class="number">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                📊 Monthly Production Capacity Requirements
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Average Units/Month</td>
+                        <td class="number">1.0</td>
+                        <td class="number">3.1</td>
+                        <td class="number">6.5</td>
+                        <td class="number">11.3</td>
+                        <td class="number">17.1</td>
+                    </tr>
+                    <tr>
+                        <td>Peak Month Capacity Needed</td>
+                        <td class="number">2</td>
+                        <td class="number">5</td>
+                        <td class="number">10</td>
+                        <td class="number">17</td>
+                        <td class="number">25</td>
+                    </tr>
+                    <tr>
+                        <td>Fabrication Days/Unit</td>
+                        <td class="number">5</td>
+                        <td class="number">4</td>
+                        <td class="number">3</td>
+                        <td class="number">2</td>
+                        <td class="number">2</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 5: Revenue Model -->
+        <div id="revenue" class="tab-content">
+            <div class="sheet-title">Revenue Projections</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Revenue Streams (₹ Lakhs)</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Product Revenue</strong></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;NB-JPA</td>
+                        <td class="number calculated-cell">64.80</td>
+                        <td class="number calculated-cell">141.75</td>
+                        <td class="number calculated-cell">208.85</td>
+                        <td class="number calculated-cell">313.27</td>
+                        <td class="number calculated-cell">458.78</td>
+                        <td class="number calculated-cell">1,187.45</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;MB-JPA</td>
+                        <td class="number calculated-cell">0.00</td>
+                        <td class="number calculated-cell">130.73</td>
+                        <td class="number calculated-cell">343.16</td>
+                        <td class="number calculated-cell">647.21</td>
+                        <td class="number calculated-cell">1,055.89</td>
+                        <td class="number calculated-cell">2,176.99</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;TWPA</td>
+                        <td class="number calculated-cell">0.00</td>
+                        <td class="number calculated-cell">43.58</td>
+                        <td class="number calculated-cell">183.02</td>
+                        <td class="number calculated-cell">479.93</td>
+                        <td class="number calculated-cell">879.87</td>
+                        <td class="number calculated-cell">1,586.40</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Custom/Services</td>
+                        <td class="number calculated-cell">0.00</td>
+                        <td class="number calculated-cell">0.00</td>
+                        <td class="number calculated-cell">152.25</td>
+                        <td class="number calculated-cell">319.73</td>
+                        <td class="number calculated-cell">503.55</td>
+                        <td class="number calculated-cell">975.53</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Subtotal Product Revenue</td>
+                        <td class="number">64.80</td>
+                        <td class="number">316.06</td>
+                        <td class="number">887.28</td>
+                        <td class="number">1,760.14</td>
+                        <td class="number">2,898.09</td>
+                        <td class="number">5,926.37</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Recurring Revenue</strong></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Maintenance Contracts (10%)</td>
+                        <td class="number calculated-cell">0.00</td>
+                        <td class="number calculated-cell">6.48</td>
+                        <td class="number calculated-cell">37.71</td>
+                        <td class="number calculated-cell">126.04</td>
+                        <td class="number calculated-cell">302.01</td>
+                        <td class="number calculated-cell">472.24</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Training & Support</td>
+                        <td class="number calculated-cell">0.00</td>
+                        <td class="number calculated-cell">1.50</td>
+                        <td class="number calculated-cell">5.00</td>
+                        <td class="number calculated-cell">10.00</td>
+                        <td class="number calculated-cell">15.00</td>
+                        <td class="number calculated-cell">31.50</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total Revenue (₹ Lakhs)</strong></td>
+                        <td class="number">64.80</td>
+                        <td class="number">324.04</td>
+                        <td class="number">929.99</td>
+                        <td class="number">1,896.18</td>
+                        <td class="number">3,215.10</td>
+                        <td class="number"><strong>6,430.11</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total Revenue (₹ Crores)</strong></td>
+                        <td class="number">0.65</td>
+                        <td class="number">3.24</td>
+                        <td class="number">9.30</td>
+                        <td class="number">18.96</td>
+                        <td class="number">32.15</td>
+                        <td class="number"><strong>64.30</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total Revenue ($ Million)</strong></td>
+                        <td class="number">0.08</td>
+                        <td class="number">0.39</td>
+                        <td class="number">1.12</td>
+                        <td class="number">2.28</td>
+                        <td class="number">3.87</td>
+                        <td class="number"><strong>7.75</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>YoY Growth Rate</strong></td>
+                        <td class="number">-</td>
+                        <td class="number positive">400%</td>
+                        <td class="number positive">187%</td>
+                        <td class="number positive">104%</td>
+                        <td class="number positive">70%</td>
+                        <td class="number">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="excel-formula-bar">
+                <span class="cell-reference">Formula for Product Revenue:</span> =Units × Price × (1 + Annual_Price_Increase)^(Year-1)
+            </div>
+        </div>
+
+        <!-- Tab 6: COGS Analysis -->
+        <div id="cogs" class="tab-content">
+            <div class="sheet-title">Cost of Goods Sold Analysis</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>COGS Breakdown (₹ Lakhs)</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Direct Materials</strong></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;NB-JPA Materials</td>
+                        <td class="number">3.84</td>
+                        <td class="number">8.25</td>
+                        <td class="number">11.90</td>
+                        <td class="number">17.50</td>
+                        <td class="number">25.20</td>
+                        <td class="number">66.69</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;MB-JPA Materials</td>
+                        <td class="number">0.00</td>
+                        <td class="number">5.00</td>
+                        <td class="number">12.88</td>
+                        <td class="number">23.85</td>
+                        <td class="number">37.10</td>
+                        <td class="number">78.83</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;TWPA Materials</td>
+                        <td class="number">0.00</td>
+                        <td class="number">1.50</td>
+                        <td class="number">6.16</td>
+                        <td class="number">15.40</td>
+                        <td class="number">26.95</td>
+                        <td class="number">50.01</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total Materials</td>
+                        <td class="number">3.84</td>
+                        <td class="number">14.75</td>
+                        <td class="number">30.94</td>
+                        <td class="number">56.75</td>
+                        <td class="number">89.25</td>
+                        <td class="number">195.53</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Direct Labor & Fabrication</strong></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Fabrication Costs</td>
+                        <td class="number">7.92</td>
+                        <td class="number">28.50</td>
+                        <td class="number">65.00</td>
+                        <td class="number">125.00</td>
+                        <td class="number">205.00</td>
+                        <td class="number">431.42</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Testing Costs</td>
+                        <td class="number">3.00</td>
+                        <td class="number">10.73</td>
+                        <td class="number">24.15</td>
+                        <td class="number">45.65</td>
+                        <td class="number">73.85</td>
+                        <td class="number">157.38</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Assembly & Packaging</td>
+                        <td class="number">2.04</td>
+                        <td class="number">7.13</td>
+                        <td class="number">16.15</td>
+                        <td class="number">31.00</td>
+                        <td class="number">50.75</td>
+                        <td class="number">107.07</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total COGS</strong></td>
+                        <td class="number">16.80</td>
+                        <td class="number">61.11</td>
+                        <td class="number">136.24</td>
+                        <td class="number">258.40</td>
+                        <td class="number">418.85</td>
+                        <td class="number"><strong>891.40</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>COGS as % of Revenue</strong></td>
+                        <td class="number">25.9%</td>
+                        <td class="number">18.9%</td>
+                        <td class="number">14.6%</td>
+                        <td class="number">13.6%</td>
+                        <td class="number">13.0%</td>
+                        <td class="number">13.9%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                ⚙️ Yield Analysis & Cost Reduction Roadmap
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Manufacturing Metrics</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Fabrication Yield %</td>
+                        <td class="number">65%</td>
+                        <td class="number">70%</td>
+                        <td class="number">75%</td>
+                        <td class="number">80%</td>
+                        <td class="number">85%</td>
+                    </tr>
+                    <tr>
+                        <td>Rework Rate %</td>
+                        <td class="number">15%</td>
+                        <td class="number">12%</td>
+                        <td class="number">10%</td>
+                        <td class="number">8%</td>
+                        <td class="number">5%</td>
+                    </tr>
+                    <tr>
+                        <td>Material Waste %</td>
+                        <td class="number">20%</td>
+                        <td class="number">15%</td>
+                        <td class="number">12%</td>
+                        <td class="number">10%</td>
+                        <td class="number">8%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 7: OpEx Model -->
+        <div id="opex" class="tab-content">
+            <div class="sheet-title">Operating Expenses Model</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>OpEx Categories (₹ Lakhs)</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>Personnel Costs</strong></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Technical Team (Engineers)</td>
+                        <td class="number">60.00</td>
+                        <td class="number">156.00</td>
+                        <td class="number">286.00</td>
+                        <td class="number">471.90</td>
+                        <td class="number">778.64</td>
+                        <td class="number">1,752.54</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Sales & BD Team</td>
+                        <td class="number">35.00</td>
+                        <td class="number">77.00</td>
+                        <td class="number">127.05</td>
+                        <td class="number">209.63</td>
+                        <td class="number">345.88</td>
+                        <td class="number">794.56</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Operations Team</td>
+                        <td class="number">30.00</td>
+                        <td class="number">66.00</td>
+                        <td class="number">108.90</td>
+                        <td class="number">179.69</td>
+                        <td class="number">296.48</td>
+                        <td class="number">681.07</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Management & Admin</td>
+                        <td class="number">25.00</td>
+                        <td class="number">61.00</td>
+                        <td class="number">78.05</td>
+                        <td class="number">138.78</td>
+                        <td class="number">229.00</td>
+                        <td class="number">531.83</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total Personnel</td>
+                        <td class="number">150.00</td>
+                        <td class="number">360.00</td>
+                        <td class="number">600.00</td>
+                        <td class="number">1,000.00</td>
+                        <td class="number">1,650.00</td>
+                        <td class="number">3,760.00</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>R&D Expenses</strong></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Product Development</td>
+                        <td class="number">50.00</td>
+                        <td class="number">60.00</td>
+                        <td class="number">80.00</td>
+                        <td class="number">100.00</td>
+                        <td class="number">125.00</td>
+                        <td class="number">415.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;IP & Patents</td>
+                        <td class="number">15.00</td>
+                        <td class="number">20.00</td>
+                        <td class="number">25.00</td>
+                        <td class="number">30.00</td>
+                        <td class="number">35.00</td>
+                        <td class="number">125.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Testing & Validation</td>
+                        <td class="number">15.00</td>
+                        <td class="number">12.00</td>
+                        <td class="number">23.00</td>
+                        <td class="number">32.00</td>
+                        <td class="number">45.00</td>
+                        <td class="number">127.00</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total R&D</td>
+                        <td class="number">80.00</td>
+                        <td class="number">92.00</td>
+                        <td class="number">128.00</td>
+                        <td class="number">162.00</td>
+                        <td class="number">205.00</td>
+                        <td class="number">667.00</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>Sales & Marketing</strong></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Marketing Campaigns</td>
+                        <td class="number">20.00</td>
+                        <td class="number">30.00</td>
+                        <td class="number">50.00</td>
+                        <td class="number">75.00</td>
+                        <td class="number">100.00</td>
+                        <td class="number">275.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Conferences & Events</td>
+                        <td class="number">30.00</td>
+                        <td class="number">35.00</td>
+                        <td class="number">60.00</td>
+                        <td class="number">90.00</td>
+                        <td class="number">120.00</td>
+                        <td class="number">335.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Travel & Customer Visits</td>
+                        <td class="number">15.00</td>
+                        <td class="number">12.00</td>
+                        <td class="number">60.00</td>
+                        <td class="number">78.00</td>
+                        <td class="number">139.00</td>
+                        <td class="number">304.00</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total S&M</td>
+                        <td class="number">65.00</td>
+                        <td class="number">77.00</td>
+                        <td class="number">170.00</td>
+                        <td class="number">243.00</td>
+                        <td class="number">359.00</td>
+                        <td class="number">914.00</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>General & Administrative</strong></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Office Rent</td>
+                        <td class="number">12.00</td>
+                        <td class="number">18.00</td>
+                        <td class="number">30.00</td>
+                        <td class="number">45.00</td>
+                        <td class="number">60.00</td>
+                        <td class="number">165.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Utilities & Internet</td>
+                        <td class="number">6.00</td>
+                        <td class="number">9.00</td>
+                        <td class="number">15.00</td>
+                        <td class="number">24.00</td>
+                        <td class="number">36.00</td>
+                        <td class="number">90.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Legal & Compliance</td>
+                        <td class="number">10.00</td>
+                        <td class="number">15.00</td>
+                        <td class="number">25.00</td>
+                        <td class="number">35.00</td>
+                        <td class="number">50.00</td>
+                        <td class="number">135.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Insurance</td>
+                        <td class="number">5.00</td>
+                        <td class="number">10.00</td>
+                        <td class="number">20.00</td>
+                        <td class="number">30.00</td>
+                        <td class="number">40.00</td>
+                        <td class="number">105.00</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Other G&A</td>
+                        <td class="number">6.00</td>
+                        <td class="number">10.00</td>
+                        <td class="number">38.00</td>
+                        <td class="number">76.00</td>
+                        <td class="number">122.00</td>
+                        <td class="number">252.00</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total G&A</td>
+                        <td class="number">39.00</td>
+                        <td class="number">62.00</td>
+                        <td class="number">128.00</td>
+                        <td class="number">210.00</td>
+                        <td class="number">308.00</td>
+                        <td class="number">747.00</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total OpEx</strong></td>
+                        <td class="number">334.00</td>
+                        <td class="number">591.00</td>
+                        <td class="number">1,026.00</td>
+                        <td class="number">1,615.00</td>
+                        <td class="number">2,522.00</td>
+                        <td class="number"><strong>6,088.00</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>OpEx as % of Revenue</strong></td>
+                        <td class="number">515%</td>
+                        <td class="number">182%</td>
+                        <td class="number">110%</td>
+                        <td class="number">85%</td>
+                        <td class="number">78%</td>
+                        <td class="number">95%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 8: P&L Statement -->
+        <div id="pl" class="tab-content">
+            <div class="sheet-title">Profit & Loss Statement</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>P&L (₹ Lakhs)</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                        <th>5-Year Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Revenue</strong></td>
+                        <td class="number">64.80</td>
+                        <td class="number">324.04</td>
+                        <td class="number">929.99</td>
+                        <td class="number">1,896.18</td>
+                        <td class="number">3,215.10</td>
+                        <td class="number">6,430.11</td>
+                    </tr>
+                    <tr>
+                        <td>Cost of Goods Sold</td>
+                        <td class="number">(16.80)</td>
+                        <td class="number">(61.11)</td>
+                        <td class="number">(136.24)</td>
+                        <td class="number">(258.40)</td>
+                        <td class="number">(418.85)</td>
+                        <td class="number">(891.40)</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>Gross Profit</strong></td>
+                        <td class="number">48.00</td>
+                        <td class="number">262.93</td>
+                        <td class="number">793.75</td>
+                        <td class="number">1,637.78</td>
+                        <td class="number">2,796.25</td>
+                        <td class="number">5,538.71</td>
+                    </tr>
+                    <tr>
+                        <td>Gross Margin %</td>
+                        <td class="number">74.1%</td>
+                        <td class="number">81.1%</td>
+                        <td class="number">85.4%</td>
+                        <td class="number">86.4%</td>
+                        <td class="number">87.0%</td>
+                        <td class="number">86.1%</td>
+                    </tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr>
+                        <td><strong>Operating Expenses</strong></td>
+                        <td></td><td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;R&D Expenses</td>
+                        <td class="number">(80.00)</td>
+                        <td class="number">(92.00)</td>
+                        <td class="number">(128.00)</td>
+                        <td class="number">(162.00)</td>
+                        <td class="number">(205.00)</td>
+                        <td class="number">(667.00)</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Sales & Marketing</td>
+                        <td class="number">(65.00)</td>
+                        <td class="number">(77.00)</td>
+                        <td class="number">(170.00)</td>
+                        <td class="number">(243.00)</td>
+                        <td class="number">(359.00)</td>
+                        <td class="number">(914.00)</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;General & Admin</td>
+                        <td class="number">(39.00)</td>
+                        <td class="number">(62.00)</td>
+                        <td class="number">(128.00)</td>
+                        <td class="number">(210.00)</td>
+                        <td class="number">(308.00)</td>
+                        <td class="number">(747.00)</td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;&nbsp;Personnel Costs</td>
+                        <td class="number">(150.00)</td>
+                        <td class="number">(360.00)</td>
+                        <td class="number">(600.00)</td>
+                        <td class="number">(1,000.00)</td>
+                        <td class="number">(1,650.00)</td>
+                        <td class="number">(3,760.00)</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total OpEx</td>
+                        <td class="number">(334.00)</td>
+                        <td class="number">(591.00)</td>
+                        <td class="number">(1,026.00)</td>
+                        <td class="number">(1,615.00)</td>
+                        <td class="number">(2,522.00)</td>
+                        <td class="number">(6,088.00)</td>
+                    </tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr class="subtotal-row">
+                        <td><strong>EBITDA</strong></td>
+                        <td class="number negative">(286.00)</td>
+                        <td class="number negative">(328.07)</td>
+                        <td class="number negative">(232.25)</td>
+                        <td class="number positive">22.78</td>
+                        <td class="number positive">274.25</td>
+                        <td class="number negative">(549.29)</td>
+                    </tr>
+                    <tr>
+                        <td>EBITDA Margin %</td>
+                        <td class="number negative">-441%</td>
+                        <td class="number negative">-101%</td>
+                        <td class="number negative">-25%</td>
+                        <td class="number positive">1.2%</td>
+                        <td class="number positive">8.5%</td>
+                        <td class="number negative">-8.5%</td>
+                    </tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr>
+                        <td>Depreciation & Amortization</td>
+                        <td class="number">(10.00)</td>
+                        <td class="number">(18.00)</td>
+                        <td class="number">(28.00)</td>
+                        <td class="number">(43.00)</td>
+                        <td class="number">(63.00)</td>
+                        <td class="number">(162.00)</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>EBIT</strong></td>
+                        <td class="number negative">(296.00)</td>
+                        <td class="number negative">(346.07)</td>
+                        <td class="number negative">(260.25)</td>
+                        <td class="number negative">(20.22)</td>
+                        <td class="number positive">211.25</td>
+                        <td class="number negative">(711.29)</td>
+                    </tr>
+                    <tr>
+                        <td>Interest Expense</td>
+                        <td class="number">(5.00)</td>
+                        <td class="number">(8.00)</td>
+                        <td class="number">(10.00)</td>
+                        <td class="number">(12.00)</td>
+                        <td class="number">(15.00)</td>
+                        <td class="number">(50.00)</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>Profit Before Tax</strong></td>
+                        <td class="number negative">(301.00)</td>
+                        <td class="number negative">(354.07)</td>
+                        <td class="number negative">(270.25)</td>
+                        <td class="number negative">(32.22)</td>
+                        <td class="number positive">196.25</td>
+                        <td class="number negative">(761.29)</td>
+                    </tr>
+                    <tr>
+                        <td>Tax (0% - Startup Exemption)</td>
+                        <td class="number">0.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number">0.00</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Net Profit</strong></td>
+                        <td class="number negative">(301.00)</td>
+                        <td class="number negative">(354.07)</td>
+                        <td class="number negative">(270.25)</td>
+                        <td class="number negative">(32.22)</td>
+                        <td class="number positive">196.25</td>
+                        <td class="number negative">(761.29)</td>
+                    </tr>
+                    <tr>
+                        <td>Net Margin %</td>
+                        <td class="number negative">-464%</td>
+                        <td class="number negative">-109%</td>
+                        <td class="number negative">-29%</td>
+                        <td class="number negative">-1.7%</td>
+                        <td class="number positive">6.1%</td>
+                        <td class="number negative">-11.8%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="excel-formula-bar">
+                <span class="cell-reference">Key P&L Formulas:</span><br>
+                Gross Profit = Revenue - COGS<br>
+                EBITDA = Gross Profit - Operating Expenses<br>
+                Net Profit = EBITDA - D&A - Interest - Tax
+            </div>
+        </div>
+
+        <!-- Tab 9: Working Capital -->
+        <div id="working-capital" class="tab-content">
+            <div class="sheet-title">Working Capital Analysis</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Working Capital Components (₹ Lakhs)</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="section-header">
+                        <td colspan="6"><strong>Current Assets</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Accounts Receivable (60 days)</td>
+                        <td class="number calculated-cell">10.63</td>
+                        <td class="number calculated-cell">53.18</td>
+                        <td class="number calculated-cell">152.60</td>
+                        <td class="number calculated-cell">311.01</td>
+                        <td class="number calculated-cell">527.44</td>
+                    </tr>
+                    <tr>
+                        <td>Inventory (90 days)</td>
+                        <td class="number calculated-cell">4.13</td>
+                        <td class="number calculated-cell">15.03</td>
+                        <td class="number calculated-cell">33.51</td>
+                        <td class="number calculated-cell">63.56</td>
+                        <td class="number calculated-cell">103.04</td>
+                    </tr>
+                    <tr>
+                        <td>Prepaid Expenses</td>
+                        <td class="number">5.00</td>
+                        <td class="number">8.00</td>
+                        <td class="number">12.00</td>
+                        <td class="number">18.00</td>
+                        <td class="number">25.00</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total Current Assets</td>
+                        <td class="number">19.76</td>
+                        <td class="number">76.21</td>
+                        <td class="number">198.11</td>
+                        <td class="number">392.57</td>
+                        <td class="number">655.48</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="6"><strong>Current Liabilities</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Accounts Payable (30 days)</td>
+                        <td class="number calculated-cell">1.38</td>
+                        <td class="number calculated-cell">5.01</td>
+                        <td class="number calculated-cell">11.17</td>
+                        <td class="number calculated-cell">21.19</td>
+                        <td class="number calculated-cell">34.35</td>
+                    </tr>
+                    <tr>
+                        <td>Accrued Expenses</td>
+                        <td class="number">8.00</td>
+                        <td class="number">15.00</td>
+                        <td class="number">25.00</td>
+                        <td class="number">40.00</td>
+                        <td class="number">60.00</td>
+                    </tr>
+                    <tr>
+                        <td>Deferred Revenue</td>
+                        <td class="number">0.00</td>
+                        <td class="number">6.48</td>
+                        <td class="number">18.60</td>
+                        <td class="number">37.92</td>
+                        <td class="number">64.30</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td>Total Current Liabilities</td>
+                        <td class="number">9.38</td>
+                        <td class="number">26.49</td>
+                        <td class="number">54.77</td>
+                        <td class="number">99.11</td>
+                        <td class="number">158.65</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Net Working Capital</strong></td>
+                        <td class="number">10.38</td>
+                        <td class="number">49.72</td>
+                        <td class="number">143.34</td>
+                        <td class="number">293.46</td>
+                        <td class="number">496.83</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Change in NWC</strong></td>
+                        <td class="number negative">(10.38)</td>
+                        <td class="number negative">(39.34)</td>
+                        <td class="number negative">(93.62)</td>
+                        <td class="number negative">(150.12)</td>
+                        <td class="number negative">(203.37)</td>
+                    </tr>
+                    <tr>
+                        <td>NWC as % of Revenue</td>
+                        <td class="number">16.0%</td>
+                        <td class="number">15.3%</td>
+                        <td class="number">15.4%</td>
+                        <td class="number">15.5%</td>
+                        <td class="number">15.5%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                📊 Working Capital Metrics & Cash Conversion Cycle
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cash Conversion Metrics</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Days Sales Outstanding (DSO)</td>
+                        <td class="number">60</td>
+                        <td class="number">60</td>
+                        <td class="number">60</td>
+                        <td class="number">60</td>
+                        <td class="number">60</td>
+                    </tr>
+                    <tr>
+                        <td>Days Inventory Outstanding (DIO)</td>
+                        <td class="number">90</td>
+                        <td class="number">90</td>
+                        <td class="number">90</td>
+                        <td class="number">90</td>
+                        <td class="number">90</td>
+                    </tr>
+                    <tr>
+                        <td>Days Payables Outstanding (DPO)</td>
+                        <td class="number">30</td>
+                        <td class="number">30</td>
+                        <td class="number">30</td>
+                        <td class="number">30</td>
+                        <td class="number">30</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>Cash Conversion Cycle (Days)</strong></td>
+                        <td class="number">120</td>
+                        <td class="number">120</td>
+                        <td class="number">120</td>
+                        <td class="number">120</td>
+                        <td class="number">120</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 10: Cash Flow -->
+        <div id="cashflow" class="tab-content">
+            <div class="sheet-title">Cash Flow Statement</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cash Flow Statement (₹ Lakhs)</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>Operating Activities</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Net Profit</td>
+                        <td class="number negative">(301.00)</td>
+                        <td class="number negative">(354.07)</td>
+                        <td class="number negative">(270.25)</td>
+                        <td class="number negative">(32.22)</td>
+                        <td class="number positive">196.25</td>
+                        <td class="number negative">(761.29)</td>
+                    </tr>
+                    <tr>
+                        <td>Add: Depreciation & Amortization</td>
+                        <td class="number">10.00</td>
+                        <td class="number">18.00</td>
+                        <td class="number">28.00</td>
+                        <td class="number">43.00</td>
+                        <td class="number">63.00</td>
+                        <td class="number">162.00</td>
+                    </tr>
+                    <tr>
+                        <td>Less: Change in Working Capital</td>
+                        <td class="number negative">(10.38)</td>
+                        <td class="number negative">(39.34)</td>
+                        <td class="number negative">(93.62)</td>
+                        <td class="number negative">(150.12)</td>
+                        <td class="number negative">(203.37)</td>
+                        <td class="number negative">(496.83)</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>Net Cash from Operations</strong></td>
+                        <td class="number negative">(301.38)</td>
+                        <td class="number negative">(375.41)</td>
+                        <td class="number negative">(335.87)</td>
+                        <td class="number negative">(139.34)</td>
+                        <td class="number positive">55.88</td>
+                        <td class="number negative">(1,096.12)</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>Investing Activities</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Capital Expenditure</td>
+                        <td class="number negative">(50.00)</td>
+                        <td class="number negative">(75.00)</td>
+                        <td class="number negative">(100.00)</td>
+                        <td class="number negative">(150.00)</td>
+                        <td class="number negative">(200.00)</td>
+                        <td class="number negative">(575.00)</td>
+                    </tr>
+                    <tr>
+                        <td>R&D Capitalization</td>
+                        <td class="number negative">(20.00)</td>
+                        <td class="number negative">(25.00)</td>
+                        <td class="number negative">(30.00)</td>
+                        <td class="number negative">(35.00)</td>
+                        <td class="number negative">(40.00)</td>
+                        <td class="number negative">(150.00)</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>Net Cash from Investing</strong></td>
+                        <td class="number negative">(70.00)</td>
+                        <td class="number negative">(100.00)</td>
+                        <td class="number negative">(130.00)</td>
+                        <td class="number negative">(185.00)</td>
+                        <td class="number negative">(240.00)</td>
+                        <td class="number negative">(725.00)</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="7"><strong>Financing Activities</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Equity Raised</td>
+                        <td class="number positive">1,250.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number positive">2,500.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number positive">5,000.00</td>
+                        <td class="number positive">8,750.00</td>
+                    </tr>
+                    <tr>
+                        <td>Debt Raised/(Repaid)</td>
+                        <td class="number">0.00</td>
+                        <td class="number positive">200.00</td>
+                        <td class="number">0.00</td>
+                        <td class="number negative">(200.00)</td>
+                        <td class="number">0.00</td>
+                        <td class="number">0.00</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td><strong>Net Cash from Financing</strong></td>
+                        <td class="number positive">1,250.00</td>
+                        <td class="number positive">200.00</td>
+                        <td class="number positive">2,500.00</td>
+                        <td class="number negative">(200.00)</td>
+                        <td class="number positive">5,000.00</td>
+                        <td class="number positive">8,750.00</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Net Change in Cash</strong></td>
+                        <td class="number positive">878.62</td>
+                        <td class="number negative">(275.41)</td>
+                        <td class="number positive">2,034.13</td>
+                        <td class="number negative">(524.34)</td>
+                        <td class="number positive">4,815.88</td>
+                        <td class="number positive">6,928.88</td>
+                    </tr>
+                    <tr>
+                        <td>Opening Cash Balance</td>
+                        <td class="number">16.38</td>
+                        <td class="number">895.00</td>
+                        <td class="number">619.59</td>
+                        <td class="number">2,653.72</td>
+                        <td class="number">2,129.38</td>
+                        <td class="number">-</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Closing Cash Balance</strong></td>
+                        <td class="number positive">895.00</td>
+                        <td class="number positive">619.59</td>
+                        <td class="number positive">2,653.72</td>
+                        <td class="number positive">2,129.38</td>
+                        <td class="number positive">6,945.26</td>
+                        <td class="number">-</td>
+                    </tr>
+                    <tr>
+                        <td>Minimum Cash Required</td>
+                        <td class="number">50.00</td>
+                        <td class="number">100.00</td>
+                        <td class="number">150.00</td>
+                        <td class="number">200.00</td>
+                        <td class="number">300.00</td>
+                        <td class="number">-</td>
+                    </tr>
+                    <tr>
+                        <td>Cash Surplus/(Deficit)</td>
+                        <td class="number positive">845.00</td>
+                        <td class="number positive">519.59</td>
+                        <td class="number positive">2,503.72</td>
+                        <td class="number positive">1,929.38</td>
+                        <td class="number positive">6,645.26</td>
+                        <td class="number">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 11: Funding Plan -->
+        <div id="funding" class="tab-content">
+            <div class="sheet-title">Funding Plan & Capitalization Table</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Funding Rounds</th>
+                        <th>Timing</th>
+                        <th>Amount (₹ Lakhs)</th>
+                        <th>Amount ($K)</th>
+                        <th>Pre-Money Val (₹ Cr)</th>
+                        <th>Post-Money Val (₹ Cr)</th>
+                        <th>Dilution %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Seed Round</strong></td>
+                        <td>Month 0</td>
+                        <td class="number">1,250</td>
+                        <td class="number">1,506</td>
+                        <td class="number">37.50</td>
+                        <td class="number">50.00</td>
+                        <td class="number">25.0%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Series A</strong></td>
+                        <td>Month 30</td>
+                        <td class="number">2,500</td>
+                        <td class="number">3,012</td>
+                        <td class="number">125.00</td>
+                        <td class="number">150.00</td>
+                        <td class="number">16.7%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Series B</strong></td>
+                        <td>Month 60</td>
+                        <td class="number">5,000</td>
+                        <td class="number">6,024</td>
+                        <td class="number">350.00</td>
+                        <td class="number">400.00</td>
+                        <td class="number">12.5%</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total Funding</strong></td>
+                        <td>-</td>
+                        <td class="number"><strong>8,750</strong></td>
+                        <td class="number"><strong>10,542</strong></td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td class="number"><strong>54.2%</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                💼 Ownership Structure After All Rounds
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Stakeholder</th>
+                        <th>Post-Seed %</th>
+                        <th>Post-Series A %</th>
+                        <th>Post-Series B %</th>
+                        <th>Value at Series B (₹ Cr)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Founders</td>
+                        <td class="number">60.0%</td>
+                        <td class="number">50.0%</td>
+                        <td class="number">43.8%</td>
+                        <td class="number">175.00</td>
+                    </tr>
+                    <tr>
+                        <td>ESOP Pool</td>
+                        <td class="number">15.0%</td>
+                        <td class="number">12.5%</td>
+                        <td class="number">10.9%</td>
+                        <td class="number">43.75</td>
+                    </tr>
+                    <tr>
+                        <td>Seed Investors</td>
+                        <td class="number">25.0%</td>
+                        <td class="number">20.8%</td>
+                        <td class="number">18.2%</td>
+                        <td class="number">72.92</td>
+                    </tr>
+                    <tr>
+                        <td>Series A Investors</td>
+                        <td class="number">-</td>
+                        <td class="number">16.7%</td>
+                        <td class="number">14.6%</td>
+                        <td class="number">58.33</td>
+                    </tr>
+                    <tr>
+                        <td>Series B Investors</td>
+                        <td class="number">-</td>
+                        <td class="number">-</td>
+                        <td class="number">12.5%</td>
+                        <td class="number">50.00</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total</strong></td>
+                        <td class="number"><strong>100.0%</strong></td>
+                        <td class="number"><strong>100.0%</strong></td>
+                        <td class="number"><strong>100.0%</strong></td>
+                        <td class="number"><strong>400.00</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 12: Key Metrics -->
+        <div id="metrics" class="tab-content">
+            <div class="sheet-title">Key Performance Metrics</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>SaaS & Business Metrics</th>
+                        <th>2025</th>
+                        <th>2026</th>
+                        <th>2027</th>
+                        <th>2028</th>
+                        <th>2029</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="section-header">
+                        <td colspan="6"><strong>Revenue Metrics</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Annual Recurring Revenue (ARR) - ₹ Lakhs</td>
+                        <td class="number">0.00</td>
+                        <td class="number">7.98</td>
+                        <td class="number">42.71</td>
+                        <td class="number">136.04</td>
+                        <td class="number">317.01</td>
+                    </tr>
+                    <tr>
+                        <td>Average Revenue Per Unit (ARPU) - ₹ Lakhs</td>
+                        <td class="number">5.40</td>
+                        <td class="number">8.76</td>
+                        <td class="number">11.92</td>
+                        <td class="number">14.12</td>
+                        <td class="number">15.68</td>
+                    </tr>
+                    <tr>
+                        <td>Revenue Growth Rate %</td>
+                        <td class="number">-</td>
+                        <td class="number positive">400%</td>
+                        <td class="number positive">187%</td>
+                        <td class="number positive">104%</td>
+                        <td class="number positive">70%</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="6"><strong>Customer Metrics</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Number of Customers (Cumulative)</td>
+                        <td class="number">5</td>
+                        <td class="number">18</td>
+                        <td class="number">40</td>
+                        <td class="number">75</td>
+                        <td class="number">125</td>
+                    </tr>
+                    <tr>
+                        <td>Customer Acquisition Cost (CAC) - ₹ Lakhs</td>
+                        <td class="number">13.00</td>
+                        <td class="number">4.28</td>
+                        <td class="number">3.86</td>
+                        <td class="number">3.24</td>
+                        <td class="number">2.87</td>
+                    </tr>
+                    <tr>
+                        <td>Customer Lifetime Value (CLV) - ₹ Lakhs</td>
+                        <td class="number">16.20</td>
+                        <td class="number">35.04</td>
+                        <td class="number">59.60</td>
+                        <td class="number">84.72</td>
+                        <td class="number">109.88</td>
+                    </tr>
+                    <tr>
+                        <td>LTV/CAC Ratio</td>
+                        <td class="number">1.2x</td>
+                        <td class="number positive">8.2x</td>
+                        <td class="number positive">15.4x</td>
+                        <td class="number positive">26.1x</td>
+                        <td class="number positive">38.3x</td>
+                    </tr>
+                    <tr class="section-header">
+                        <td colspan="6"><strong>Operational Metrics</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Monthly Burn Rate - ₹ Lakhs</td>
+                        <td class="number negative">(28.67)</td>
+                        <td class="number negative">(49.25)</td>
+                        <td class="number negative">(85.50)</td>
+                        <td class="number negative">(134.58)</td>
+                        <td class="number negative">(210.17)</td>
+                    </tr>
+                    <tr>
+                        <td>Months of Runway</td>
+                        <td class="number">31.2</td>
+                        <td class="number">12.6</td>
+                        <td class="number">31.0</td>
+                        <td class="number">15.8</td>
+                        <td class="number">33.0</td>
+                    </tr>
+                    <tr>
+                        <td>Revenue per Employee - ₹ Lakhs</td>
+                        <td class="number">12.96</td>
+                        <td class="number">27.00</td>
+                        <td class="number">46.50</td>
+                        <td class="number">63.21</td>
+                        <td class="number">71.45</td>
+                    </tr>
+                    <tr>
+                        <td>Gross Margin %</td>
+                        <td class="number">74.1%</td>
+                        <td class="number">81.1%</td>
+                        <td class="number">85.4%</td>
+                        <td class="number">86.4%</td>
+                        <td class="number">87.0%</td>
+                    </tr>
+                    <tr>
+                        <td>EBITDA Margin %</td>
+                        <td class="number negative">-441%</td>
+                        <td class="number negative">-101%</td>
+                        <td class="number negative">-25%</td>
+                        <td class="number positive">1.2%</td>
+                        <td class="number positive">8.5%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 13: Sensitivity Analysis -->
+        <div id="sensitivity" class="tab-content">
+            <div class="sheet-title">Sensitivity Analysis</div>
+            
+            <div class="note-box">
+                🎯 Impact on Year 3 EBITDA (₹ Lakhs) based on variable changes
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Variable / Change</th>
+                        <th>-20%</th>
+                        <th>-10%</th>
+                        <th>Base Case</th>
+                        <th>+10%</th>
+                        <th>+20%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Sales Volume</strong></td>
+                        <td class="number negative">(390.95)</td>
+                        <td class="number negative">(311.60)</td>
+                        <td class="number negative">(232.25)</td>
+                        <td class="number negative">(152.90)</td>
+                        <td class="number negative">(73.55)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Selling Price</strong></td>
+                        <td class="number negative">(418.25)</td>
+                        <td class="number negative">(325.25)</td>
+                        <td class="number negative">(232.25)</td>
+                        <td class="number negative">(139.25)</td>
+                        <td class="number negative">(46.25)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>COGS</strong></td>
+                        <td class="number negative">(204.97)</td>
+                        <td class="number negative">(218.61)</td>
+                        <td class="number negative">(232.25)</td>
+                        <td class="number negative">(245.89)</td>
+                        <td class="number negative">(259.53)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>OpEx</strong></td>
+                        <td class="number negative">(26.95)</td>
+                        <td class="number negative">(129.60)</td>
+                        <td class="number negative">(232.25)</td>
+                        <td class="number negative">(334.90)</td>
+                        <td class="number negative">(437.55)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Headcount</strong></td>
+                        <td class="number negative">(112.25)</td>
+                        <td class="number negative">(172.25)</td>
+                        <td class="number negative">(232.25)</td>
+                        <td class="number negative">(292.25)</td>
+                        <td class="number negative">(352.25)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                📈 Revenue Sensitivity Matrix (Year 3, ₹ Lakhs)
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Units / Price Change</th>
+                        <th>-20%</th>
+                        <th>-10%</th>
+                        <th>0%</th>
+                        <th>+10%</th>
+                        <th>+20%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>-20% Units</strong></td>
+                        <td class="number">595.19</td>
+                        <td class="number">669.59</td>
+                        <td class="number">743.99</td>
+                        <td class="number">818.39</td>
+                        <td class="number">892.79</td>
+                    </tr>
+                    <tr>
+                        <td><strong>-10% Units</strong></td>
+                        <td class="number">669.59</td>
+                        <td class="number">752.99</td>
+                        <td class="number">836.99</td>
+                        <td class="number">920.69</td>
+                        <td class="number">1,004.39</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Base Units</strong></td>
+                        <td class="number">743.99</td>
+                        <td class="number">836.99</td>
+                        <td class="number calculated-cell">929.99</td>
+                        <td class="number">1,022.99</td>
+                        <td class="number">1,115.99</td>
+                    </tr>
+                    <tr>
+                        <td><strong>+10% Units</strong></td>
+                        <td class="number">818.39</td>
+                        <td class="number">920.69</td>
+                        <td class="number">1,022.99</td>
+                        <td class="number">1,125.29</td>
+                        <td class="number">1,227.59</td>
+                    </tr>
+                    <tr>
+                        <td><strong>+20% Units</strong></td>
+                        <td class="number">892.79</td>
+                        <td class="number">1,004.39</td>
+                        <td class="number">1,115.99</td>
+                        <td class="number">1,227.59</td>
+                        <td class="number">1,339.19</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 14: Valuation -->
+        <div id="valuation" class="tab-content">
+            <div class="sheet-title">Valuation & Exit Scenarios</div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Exit Scenarios (Year 5-7)</th>
+                        <th>Revenue Multiple</th>
+                        <th>Exit Revenue (₹ Cr)</th>
+                        <th>Valuation (₹ Cr)</th>
+                        <th>Valuation ($M)</th>
+                        <th>Seed IRR</th>
+                        <th>Series A IRR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Conservative (Year 5)</strong></td>
+                        <td class="number">5x</td>
+                        <td class="number">32.15</td>
+                        <td class="number">160.75</td>
+                        <td class="number">19.37</td>
+                        <td class="number">23%</td>
+                        <td class="number">5%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Base Case (Year 6)</strong></td>
+                        <td class="number">8x</td>
+                        <td class="number">45.00</td>
+                        <td class="number">360.00</td>
+                        <td class="number">43.37</td>
+                        <td class="number">35%</td>
+                        <td class="number">19%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Optimistic (Year 7)</strong></td>
+                        <td class="number">12x</td>
+                        <td class="number">60.00</td>
+                        <td class="number">720.00</td>
+                        <td class="number">86.75</td>
+                        <td class="number">45%</td>
+                        <td class="number">32%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Strategic Buyer Premium</strong></td>
+                        <td class="number">15x</td>
+                        <td class="number">60.00</td>
+                        <td class="number">900.00</td>
+                        <td class="number">108.43</td>
+                        <td class="number">49%</td>
+                        <td class="number">37%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                💰 Returns Analysis for Each Investor Class
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Investor Returns at Base Case Exit (₹ Cr)</th>
+                        <th>Investment</th>
+                        <th>Ownership %</th>
+                        <th>Exit Value</th>
+                        <th>Multiple</th>
+                        <th>IRR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Founders (43.8%)</strong></td>
+                        <td class="number">0.00</td>
+                        <td class="number">43.8%</td>
+                        <td class="number">157.68</td>
+                        <td class="number">∞</td>
+                        <td class="number">∞</td>
+                    </tr>
+                    <tr>
+                        <td><strong>ESOP Pool (10.9%)</strong></td>
+                        <td class="number">0.00</td>
+                        <td class="number">10.9%</td>
+                        <td class="number">39.24</td>
+                        <td class="number">∞</td>
+                        <td class="number">∞</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Seed Investors (18.2%)</strong></td>
+                        <td class="number">12.50</td>
+                        <td class="number">18.2%</td>
+                        <td class="number">65.52</td>
+                        <td class="number">5.24x</td>
+                        <td class="number">35%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Series A Investors (14.6%)</strong></td>
+                        <td class="number">25.00</td>
+                        <td class="number">14.6%</td>
+                        <td class="number">52.56</td>
+                        <td class="number">2.10x</td>
+                        <td class="number">19%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Series B Investors (12.5%)</strong></td>
+                        <td class="number">50.00</td>
+                        <td class="number">12.5%</td>
+                        <td class="number">45.00</td>
+                        <td class="number">0.90x</td>
+                        <td class="number">-3%</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Total</strong></td>
+                        <td class="number">87.50</td>
+                        <td class="number">100.0%</td>
+                        <td class="number">360.00</td>
+                        <td class="number">4.11x</td>
+                        <td class="number">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="note-box">
+                🎯 Key Value Drivers for Exit
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Value Driver</th>
+                        <th>Current Status</th>
+                        <th>Target at Exit</th>
+                        <th>Impact on Valuation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Revenue Run Rate</td>
+                        <td>₹0 Cr</td>
+                        <td>₹45+ Cr</td>
+                        <td>Primary driver</td>
+                    </tr>
+                    <tr>
+                        <td>Gross Margin</td>
+                        <td>74%</td>
+                        <td>85%+</td>
+                        <td>+20% valuation</td>
+                    </tr>
+                    <tr>
+                        <td>Market Share (APAC)</td>
+                        <td>0%</td>
+                        <td>5%+</td>
+                        <td>+30% valuation</td>
+                    </tr>
+                    <tr>
+                        <td>Customer Base</td>
+                        <td>0</td>
+                        <td>150+</td>
+                        <td>+15% valuation</td>
+                    </tr>
+                    <tr>
+                        <td>IP Portfolio</td>
+                        <td>2 provisional</td>
+                        <td>10+ granted</td>
+                        <td>+25% valuation</td>
+                    </tr>
+                    <tr>
+                        <td>Geographic Presence</td>
+                        <td>India</td>
+                        <td>Global</td>
+                        <td>+40% valuation</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="export-section">
+        <button class="export-button" onclick="exportToExcelXLSX()">
+            📊 Export to Excel (.xlsx)
+        </button>
+        <div style="margin-top: 10px; font-size: 11px; color: #666;">
+            Downloads as .xlsx file<br>
+            One worksheet per model tab
+        </div>
+    </div>
+
+    <script>
+        function showTab(ev, tabName) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            if (ev && ev.currentTarget) ev.currentTarget.classList.add('active');
+        }
+
+        // --- Helpers for XLSX export ---
+        function sanitizeSheetName(name) {
+            // Excel sheet name constraints: max 31 chars; no : \ / ? * [ ]
+            let n = name.replace(/[:\\\/\?\*\[\]]/g, ' ');
+            if (n.length > 31) n = n.slice(0, 31).trim();
+            return n || 'Sheet';
+        }
+
+        function tableToAOA(table) {
+            const rows = [];
+            table.querySelectorAll('tr').forEach(tr => {
+                const row = [];
+                tr.querySelectorAll('th, td').forEach(cell => {
+                    let text = (cell.textContent || '').trim().replace(/[₹$]/g, '').replace(/,/g, '');
+                    row.push(text);
+                });
+                rows.push(row);
+            });
+            return rows;
+        }
+
+        function getSheetLastRow(worksheet) {
+            const ref = worksheet['!ref'];
+            if (!ref) return 0;
+            const range = XLSX.utils.decode_range(ref);
+            return range.e.r + 1;
+        }
+
+        function exportToExcelXLSX() {
+            const wb = XLSX.utils.book_new(); // now works
+            const tabs = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                const titleEl = tab.querySelector('.sheet-title');
+                const baseName = titleEl ? titleEl.textContent.trim() : tab.id || 'Sheet';
+                let sheetName = sanitizeSheetName(baseName);
+
+                // Ensure unique sheet names
+                let uniqueName = sheetName;
+                let counter = 2;
+                while (wb.SheetNames.includes(uniqueName)) {
+                    const suffix = ` (${counter})`;
+                    uniqueName = sanitizeSheetName(sheetName.slice(0, 31 - suffix.length) + suffix);
+                    counter++;
+                }
+
+                const tables = tab.querySelectorAll('table');
+                let ws = XLSX.utils.aoa_to_sheet([]);
+
+                tables.forEach((table, idx) => {
+                    const aoa = tableToAOA(table);
+                    let startRow = getSheetLastRow(ws);
+                    if (startRow > 0) {
+                        XLSX.utils.sheet_add_aoa(ws, [[]], { origin: { r: startRow, c: 0 } });
+                        startRow = getSheetLastRow(ws);
+                    }
+                    const title = titleEl ? titleEl.textContent.trim() : uniqueName;
+                    const sectionHeader = (tables.length > 1) ? `${title} - Section ${idx + 1}` : title;
+                    XLSX.utils.sheet_add_aoa(ws, [[sectionHeader]], { origin: { r: startRow, c: 0 } });
+                    XLSX.utils.sheet_add_aoa(ws, aoa, { origin: { r: startRow + 1, c: 0 } });
+                });
+
+                XLSX.utils.book_append_sheet(wb, ws, uniqueName);
+            });
+
+            const metaAOA = [
+                ['MODEL INFORMATION', ''],
+                ['Model Version', '3.0'],
+                ['Date Generated', new Date().toLocaleDateString()],
+                ['Exchange Rate', '1 USD = 83 INR'],
+                ['Units', 'INR Lakhs unless specified']
+            ];
+            const metaWS = XLSX.utils.aoa_to_sheet(metaAOA);
+            XLSX.utils.book_append_sheet(wb, metaWS, 'About');
+
+            XLSX.writeFile(wb, 'Quantum_Amplifier_Financial_Model.xlsx');
+        }
+
+        function printSheet() {
+            window.print();
+        }
+
+        function refreshCalculations() {
+            alert('Calculations refreshed! In a live model, this would recalculate all formulas based on updated inputs.');
+        }
+
+        function showFormulas() {
+            alert('Formula View:\n\nKey Formulas in this model:\n\n' +
+                  '• Revenue = Units × Price × (1 + Price_Increase)^Year\n' +
+                  '• Gross Profit = Revenue - COGS\n' +
+                  '• EBITDA = Gross Profit - OpEx\n' +
+                  '• Working Capital = Receivables + Inventory - Payables\n' +
+                  '• Free Cash Flow = EBITDA + D&A - CapEx - Δ(NWC)\n' +
+                  '• CAC = Sales & Marketing Expense / New Customers\n' +
+                  '• LTV = ARPU × Gross Margin × Customer Lifetime');
+        }
+    </script>
+</body>
+</html>
+<script>
+(function() {
+  var ws = new WebSocket('ws://' + window.location.host + 
+             '/jb-server-page?reloadMode=RELOAD_ON_SAVE&'+
+             'referrer=' + encodeURIComponent(window.location.pathname));
+  ws.onmessage = function (msg) {
+      if (msg.data === 'reload') {
+          window.location.reload();
+      }
+      if (msg.data.startsWith('update-css ')) {
+          var messageId = msg.data.substring(11);
+          var links = document.getElementsByTagName('link');
+          for (var i = 0; i < links.length; i++) {
+              var link = links[i];
+              if (link.rel !== 'stylesheet') continue;
+              var clonedLink = link.cloneNode(true);
+              var newHref = link.href.replace(/(&|\?)jbUpdateLinksId=\d+/, "$1jbUpdateLinksId=" + messageId);
+              if (newHref !== link.href) {
+                clonedLink.href = newHref;
+              }
+              else {
+                var indexOfQuest = newHref.indexOf('?');
+                if (indexOfQuest >= 0) {
+                  // to support ?foo#hash 
+                  clonedLink.href = newHref.substring(0, indexOfQuest + 1) + 'jbUpdateLinksId=' + messageId + '&' + 
+                                    newHref.substring(indexOfQuest + 1);
+                }
+                else {
+                  clonedLink.href += '?' + 'jbUpdateLinksId=' + messageId;
+                }
+              }
+              link.replaceWith(clonedLink);
+          }
+      }
+  };
+})();
+</script>
